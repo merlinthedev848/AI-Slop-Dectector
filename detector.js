@@ -37,7 +37,7 @@
       sentenceCounts.set(key, (sentenceCounts.get(key) || 0) + 1);
     }
     const duplicates = [...sentenceCounts.values()].reduce((n, count) => n + Math.max(0, count - 1), 0);
-    if (duplicates) add("duplicateSentences", Math.min(30, 18 + duplicates * 6), "duplicated sentences");
+    if (duplicates) add("duplicateSentences", Math.min(40, 18 + duplicates * 6), "duplicated sentences");
 
     const contentWords = allWords.filter(w => w.length > 3 && !STOP.has(w));
     const frequencies = new Map();
