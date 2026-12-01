@@ -25,7 +25,7 @@
       !el.closest("nav,header,footer,aside,form,[role='navigation'],[role='banner']") &&
       !el.isContentEditable && !el.hasAttribute("data-anti-slop-hidden") &&
       !el.querySelector("[data-anti-slop-hidden]") &&
-      !unique.some(other => other !== el && other.contains(el)) && visible(el));
+      !unique.some(other => other !== el && el.contains(other)) && visible(el));
   }
 
   function restoreAll() {
@@ -75,6 +75,9 @@
     scanning = true;
     try {
       if (!settings.enabled || excluded() || !window.AntiSlopDetector) { restoreAll(); return; }
+      for (const [el, notice] of hidden) {
+        if (!el.isConnected) { notice.remove(); hidden.delete(el); }
+      }
       for (const el of candidates().slice(0, settings.maxCandidatesPerScan)) {
         if (revealed.has(el)) continue;
         const text = el.innerText || "";
