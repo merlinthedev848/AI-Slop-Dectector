@@ -43,8 +43,18 @@ test("a small amount of repeated wording is not enough to hide content",()=>{
   const r=analyse(s);assert.ok(r.score<60,JSON.stringify(r));assert.equal(r.shouldHide,false);
 });
 test("link density remains a weak supporting signal",()=>{
-  const s=repeat("A useful directory entry explains what the linked resource contains and who maintains it. ",12);
+  const s=[
+    "The archive lists public datasets collected by regional research teams.",
+    "Each record includes a date, geographic scope, and collection method.",
+    "The maintainers publish corrections when source material changes.",
+    "Visitors can compare release notes before choosing a download.",
+    "A separate catalogue describes software tools used in the studies.",
+    "The index groups resources by subject and publication year.",
+    "Contact details identify the organisation responsible for each entry.",
+    "Several records include downloadable documentation and sample files."
+  ].join(" ");
   const r=analyse(s,{linkCount:20,linkDensity:0.8});
+  assert.equal(r.signals.linkFarm,9,JSON.stringify(r));
   assert.ok(r.score<60,JSON.stringify(r));assert.equal(r.shouldHide,false);
 });
 test("one duplicated paragraph is identified and explained",()=>{
