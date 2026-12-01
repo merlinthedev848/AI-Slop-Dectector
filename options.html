@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anti-Slop settings</title><link rel="stylesheet" href="options.css"></head>
+<body><main><h1>Anti-Slop settings</h1><p class="intro">Tune local quality filtering. Changes apply to newly scanned content; refresh a page to reprocess existing items.</p>
+<section><h2>Filtering</h2><label>Minimum words to inspect <input id="minWords" type="number" min="30" max="1000" step="10"></label>
+<label>Hide flagged content automatically <input id="hide" type="checkbox"></label></section>
+<section><h2>Excluded websites</h2><p>One domain per line, e.g. <code>example.com</code>.</p><textarea id="excludedDomains" rows="7" spellcheck="false"></textarea></section>
+<button id="save">Save settings</button> <span id="status" role="status"></span></main><script src="options.js"></script></body></html>
