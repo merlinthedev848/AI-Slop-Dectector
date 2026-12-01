@@ -16,6 +16,7 @@ jobs:
         run: |
           node --check detector.js
           node --check content.js
+          node --check background.js
           node --check popup.js
           node --check options.js
           node -e "JSON.parse(require('node:fs').readFileSync('manifest.json', 'utf8'))"
