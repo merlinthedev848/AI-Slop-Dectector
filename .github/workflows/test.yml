@@ -12,4 +12,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm test
+      - name: Check JavaScript syntax
+        run: |
+          node --check detector.js
+          node --check content.js
+          node --check popup.js
+          node --check options.js
+          node -e "JSON.parse(require('node:fs').readFileSync('manifest.json', 'utf8'))"
+      - name: Run detector regression tests
+        run: npm test
