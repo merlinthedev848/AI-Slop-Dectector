@@ -37,7 +37,15 @@
       sentenceCounts.set(key, (sentenceCounts.get(key) || 0) + 1);
     }
     const duplicates = [...sentenceCounts.values()].reduce((n, count) => n + Math.max(0, count - 1), 0);
-    if (duplicates) add("duplicateSentences", Math.min(40, 18 + duplicates * 6), "duplicated sentences");
+    // Sentence repetition alone is common in legitimate writing (quotes, refrains,
+    // repeated warnings), so it remains a supporting rather than decisive signal.
+    if (duplicates) add("duplicateSentences", Math.min(18, 8 + duplicates * 2), "duplicated sentences");
+
+    const paragraphs = raw.split(/\\n\\s*\\n/).map(p => tokens(p).join(" ")).filter(p => p.split(" ").length >= 15);
+    const paragraphCounts = new Map();
+    for (const paragraph of paragraphs) paragraphCounts.set(paragraph, (paragraphCounts.get(paragraph) || 0) + 1);
+    const duplicateParagraphs = [...paragraphCounts.values()].reduce((n, count) => n + Math.max(0, count - 1), 0);
+    if (duplicateParagraphs >= 1) add("duplicateParagraphs", Math.min(40, 30 + duplicateParagraphs * 4), "repeated full paragraphs");
 
     const contentWords = allWords.filter(w => w.length > 3 && !STOP.has(w));
     const frequencies = new Map();
