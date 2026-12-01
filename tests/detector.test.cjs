@@ -31,3 +31,24 @@ test("result is explainable and custom threshold is respected",()=>{
   const s=repeat("This comprehensive guide will help you understand the topic. Let's dive in and explore the many benefits. ",12);
   const r=analyse(s,{threshold:35});assert.ok(r.reasons.length>0);assert.equal(r.shouldHide,r.score>=35);
 });
+test("a small amount of repeated wording is not enough to hide content",()=>{
+  const s=[
+    "The field team measured rainfall at six stations during the storm.",
+    "The field team measured rainfall at six stations during the storm.",
+    "A second instrument recorded wind speed at five-minute intervals.",
+    "The report includes calibration notes and the original observation times.",
+    "Researchers can download the measurements and repeat the analysis."
+  ].join(" ");
+  const r=analyse(s);assert.ok(r.score<60,JSON.stringify(r));assert.equal(r.shouldHide,false);
+});
+test("link density remains a weak supporting signal",()=>{
+  const s=repeat("A useful directory entry explains what the linked resource contains and who maintains it. ",12);
+  const r=analyse(s,{linkCount:20,linkDensity:0.8});
+  assert.ok(r.score<60,JSON.stringify(r));assert.equal(r.shouldHide,false);
+});
+test("one duplicated paragraph is identified and explained",()=>{
+  const paragraph="The service promises guaranteed traffic growth for every website and claims that rankings will improve immediately without any technical changes or meaningful evidence.";
+  const r=analyse(paragraph+"\n\n"+paragraph);
+  assert.ok(r.signals.duplicateParagraphs>=30,JSON.stringify(r));
+  assert.ok(r.reasons.includes("repeated full paragraphs"));
+});
