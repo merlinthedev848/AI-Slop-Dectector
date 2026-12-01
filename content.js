@@ -30,7 +30,14 @@
 
   function signatureFor(el) {
     const text = el.innerText || "";
-    return text.length + ":" + text.slice(0,180) + ":" + text.slice(-120);
+    // Hash the full text, not just its edges: a same-length edit in the middle
+    // must invalidate the previous score as well.
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return text.length + ":" + (hash >>> 0).toString(16);
   }
   function restoreOne(el, notice) {
     el.classList.remove("anti-slop-hidden");
