@@ -1,0 +1,13 @@
+.anti-slop-hidden { display: none !important; }
+.anti-slop-notice {
+  box-sizing: border-box; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; margin: 12px 0;
+  padding: 10px 12px; border: 1px dashed #a1a1aa; border-radius: 8px;
+  background: #f4f4f5; color: #27272a;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.anti-slop-notice button {
+  flex: 0 0 auto; border: 1px solid #71717a; border-radius: 6px;
+  padding: 5px 9px; background: white; color: #18181b;
+  cursor: pointer; font: inherit;
+}
