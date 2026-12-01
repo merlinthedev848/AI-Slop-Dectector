@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anti-Slop</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <header><div class="mark">A</div><div><h1>Anti-Slop</h1><p>Local quality filter</p></div></header>
+  <label class="toggle"><span><strong>Protection</strong><small>Scan supported page content</small></span><input id="enabled" type="checkbox"></label>
+  <section><label for="threshold"><strong>Quality filter sensitivity</strong><output id="thresholdValue"></output></label>
+    <input id="threshold" type="range" min="20" max="80" step="1">
+    <div class="scale"><span>More filtering</span><span>Less filtering</span></div>
+  </section>
+  <p class="note">Scores low-value patterns, not AI authorship. False positives are possible; hidden items can be revealed.</p>
+  <button id="options" class="secondary">Advanced settings</button>
+  <script src="popup.js"></script>
+</body></html>
