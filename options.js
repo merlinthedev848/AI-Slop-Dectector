@@ -1,6 +1,6 @@
 const defaults = { minWords: 85, hide: true, excludedDomains: [] };
 const $ = id => document.getElementById(id);
-chrome.storage.sync.get(defaults, data => {
+chrome.storage.local.get(defaults, data => {
   $("minWords").value = data.minWords;
   $("hide").checked = data.hide;
   $("excludedDomains").value = (data.excludedDomains || []).join("\n");
