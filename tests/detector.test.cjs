@@ -17,7 +17,14 @@ test("one cliché does not trigger hiding",()=>{
   const r=analyse(s);assert.ok(r.score<60,JSON.stringify(r));assert.equal(r.shouldHide,false);
 });
 test("substantive technical prose is not hidden merely for being structured",()=>{
-  const s=("The compiler parses the input into an abstract syntax tree, then validates each node against the grammar. The implementation records source offsets so diagnostics can identify the exact token that failed validation. A benchmark with 10,000 generated expressions measures throughput and memory use across supported runtimes. ").repeat(5);
+  const s=[
+    "The compiler parses the input into an abstract syntax tree, then validates each node against the grammar.",
+    "Source offsets are retained during parsing so an error can point to the token that caused the failure.",
+    "The evaluator walks the resulting tree and checks each operation against the language type rules.",
+    "A benchmark with ten thousand generated expressions measures throughput and memory consumption.",
+    "The regression suite includes malformed literals, nested calls, Unicode identifiers, and boundary cases.",
+    "When a diagnostic is emitted, the formatter displays the original line and column alongside the message."
+  ].join(" ");
   const r=analyse(s);assert.ok(r.score<60,JSON.stringify(r));assert.equal(r.shouldHide,false);
 });
 test("result is explainable and custom threshold is respected",()=>{
