@@ -85,7 +85,7 @@
     scanTimer = setTimeout(scan, 450);
   }
 
-  chrome.storage.sync.get(DEFAULTS, stored => {
+  chrome.storage.local.get(DEFAULTS, stored => {
     settings = { ...DEFAULTS, ...stored };
     scheduleScan();
   });
