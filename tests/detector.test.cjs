@@ -1,0 +1,26 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {analyse}=require("../detector.js");
+const repeat=(s,n)=>Array.from({length:n},()=>s).join(" ");
+
+test("short content is not scored",()=>{
+  const r=analyse("A short useful post with a few words only.");
+  assert.equal(r.level,"insufficient");assert.equal(r.shouldHide,false);
+});
+test("duplicated spam is scored strongly",()=>{
+  const s="Buy cheap premium growth packages today because our service delivers guaranteed traffic and instant ranking improvements for every business.";
+  const r=analyse(repeat(s,8));
+  assert.ok(r.score>=60,JSON.stringify(r));assert.ok(r.reasons.includes("duplicated sentences"));
+});
+test("one cliché does not trigger hiding",()=>{
+  const s=("It is important to note that the method has a specific limitation. The experiment measured three samples under controlled conditions. The authors publish their data and explain how to reproduce the result. ").repeat(5);
+  const r=analyse(s);assert.ok(r.score<60,JSON.stringify(r));assert.equal(r.shouldHide,false);
+});
+test("substantive technical prose is not hidden merely for being structured",()=>{
+  const s=("The compiler parses the input into an abstract syntax tree, then validates each node against the grammar. The implementation records source offsets so diagnostics can identify the exact token that failed validation. A benchmark with 10,000 generated expressions measures throughput and memory use across supported runtimes. ").repeat(5);
+  const r=analyse(s);assert.ok(r.score<60,JSON.stringify(r));assert.equal(r.shouldHide,false);
+});
+test("result is explainable and custom threshold is respected",()=>{
+  const s=repeat("This comprehensive guide will help you understand the topic. Let's dive in and explore the many benefits. ",12);
+  const r=analyse(s,{threshold:35});assert.ok(r.reasons.length>0);assert.equal(r.shouldHide,r.score>=35);
+});
