@@ -1,101 +1,145 @@
 (() => {
   "use strict";
-  const DEFAULTS = {
-    enabled: true,
-    threshold: 48,
-    minWords: 85,
-    hide: true,
-    excludedDomains: []
-  };
-  const SELECTORS = [
-    "article", "[role='article']", ".post-content",
-    ".entry-content", ".article-content", ".article-body",
-    ".blog-post", "[data-testid='tweet']",
-    "[data-testid*='post-container']"
-  ].join(",");
-  const processed = new WeakSet();
-  let settings = { ...DEFAULTS };
-  let scanTimer = null;
-
-  const wordCount = value => (value.match(/[\p{L}\p{N}']+/gu) || []).length;
+  const DEFAULTS = { enabled: true, threshold: 60, minWords: 85, excludedDomains: [], maxCandidatesPerScan: 250 };
+  const SELECTOR = ["article","[role='article']","[data-testid='tweet']","[data-testid*='post-container']","[data-testid*='feedItem']",".post-content",".entry-content",".article-content",".article-body",".blog-post",".hentry"].join(",");
+  // Narrow, host-specific fallbacks supplement semantic article/post markup.
+  // These selectors are best-effort and still pass through the same safety filters.
+  const SITE_ADAPTERS = [
+    { hosts: ["reddit.com"], selectors: ["shreddit-post"] },
+    { hosts: ["youtube.com"], selectors: ["ytd-comment-thread-renderer"] },
+    { hosts: ["linkedin.com"], selectors: [".feed-shared-update-v2", "[data-urn^='urn:li:activity:']"] },
+    { hosts: ["google.com"], selectors: [".MjjYud"] }
+  ];
+  let processed = new WeakMap();
+  const hidden = new Map();
+  const revealed = new WeakSet();
+  let settings = { ...DEFAULTS }, timer = null, scanning = false, scanAgain = false;
+  const countWords = text => (String(text).match(/[\p{L}\p{N}']+/gu) || []).length;
   const host = location.hostname.toLowerCase().replace(/^www\./, "");
-  const excluded = () => (settings.excludedDomains || []).some(d => {
-    const clean = String(d).trim().toLowerCase().replace(/^www\./, "");
-    return clean && (host === clean || host.endsWith("." + clean));
+  const excluded = () => (settings.excludedDomains || []).some(value => {
+    const d = String(value).trim().toLowerCase().replace(/^www\./, "");
+    return d && (host === d || host.endsWith("." + d));
   });
+  const visible = el => !!(el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
 
-  function getCandidates() {
-    const elements = [...document.querySelectorAll(SELECTORS)];
-    // Fallback for sites without semantic article markup: inspect only
-    // substantial direct children of main, not arbitrary nested divs.
-    if (!elements.length) {
-      document.querySelectorAll("main").forEach(main => {
-        [...main.children].forEach(child => {
-          if (child instanceof HTMLElement && child.innerText.length > 350) elements.push(child);
-        });
-      });
-    }
-    return [...new Set(elements)].filter(el =>
-      el instanceof HTMLElement &&
-      !el.closest("[data-anti-slop-notice]") &&
-      !el.hasAttribute("data-anti-slop-hidden") &&
-      !el.querySelector("[data-anti-slop-hidden]")
-    );
+  function candidates() {
+    const adapter = SITE_ADAPTERS.find(item => item.hosts.some(domain => host === domain || host.endsWith("." + domain)));
+    const selector = adapter ? SELECTOR + "," + adapter.selectors.join(",") : SELECTOR;
+    const found = [...document.querySelectorAll(selector)];
+    if (!found.length) document.querySelectorAll("main").forEach(main => {
+      for (const child of main.children) if (child instanceof HTMLElement && child.innerText.length > 350) found.push(child);
+    });
+    const unique = [...new Set(found)];
+    return unique.filter(el => el instanceof HTMLElement &&
+      !el.closest("[data-anti-slop-ui]") &&
+      !el.closest("nav,header,footer,aside,form,[role='navigation'],[role='banner']") &&
+      !el.isContentEditable && !el.hasAttribute("data-anti-slop-hidden") &&
+      !el.querySelector("[data-anti-slop-hidden]") &&
+      !unique.some(other => other !== el && el.contains(other)) && visible(el));
   }
 
+  function signatureFor(el) {
+    const text = el.innerText || "";
+    // Hash the full text, not just its edges: a same-length edit in the middle
+    // must invalidate the previous score as well.
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return text.length + ":" + (hash >>> 0).toString(16);
+  }
+  function restoreOne(el, notice) {
+    el.classList.remove("anti-slop-hidden");
+    el.removeAttribute("data-anti-slop-hidden");
+    hidden.delete(el);
+    notice.remove();
+  }
+  function restoreAll() {
+    for (const [el, notice] of hidden) restoreOne(el, notice);
+  }
   function reveal(el, notice) {
     el.classList.remove("anti-slop-hidden");
     el.removeAttribute("data-anti-slop-hidden");
+    hidden.delete(el);
+    revealed.add(el);
     notice.remove();
   }
-
-  function hideCandidate(el, result) {
-    el.dataset.antiSlopHidden = "true";
-    el.classList.add("anti-slop-hidden");
+  function hide(el, result) {
     const notice = document.createElement("aside");
     notice.className = "anti-slop-notice";
-    notice.dataset.antiSlopNotice = "true";
+    notice.dataset.antiSlopUi = "true";
     notice.setAttribute("role", "status");
-    const detail = result.reasons.length ? result.reasons.join(", ") : "low-quality content patterns";
-    const message = document.createElement("span");
-    message.textContent = `Hidden by Anti-Slop · ${detail}`;
+    const label = document.createElement("span");
+    label.textContent = "Hidden by Anti-Slop · score " + result.score + "/100 · " + result.reasons.slice(0,2).join(", ");
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Show anyway";
     button.addEventListener("click", () => reveal(el, notice), { once: true });
-    notice.append(message, button);
+    notice.append(label, button);
+    el.dataset.antiSlopHidden = "true";
+    el.classList.add("anti-slop-hidden");
     el.before(notice);
+    hidden.set(el, notice);
   }
-
+  function score(el) {
+    const text = el.innerText || "";
+    const links = [...el.querySelectorAll("a")];
+    const linkedChars = links.reduce((n, a) => n + (a.innerText || "").length, 0);
+    return window.AntiSlopDetector.analyse(text, {
+      minWords: settings.minWords, threshold: settings.threshold,
+      linkCount: links.length, linkDensity: linkedChars / Math.max(1, text.length)
+    });
+  }
   function scan() {
-    scanTimer = null;
-    if (!settings.enabled || excluded() || !window.AntiSlopDetector) return;
-    for (const el of getCandidates()) {
-      if (processed.has(el)) continue;
-      const text = el.innerText || "";
-      if (wordCount(text) < settings.minWords) continue;
-      processed.add(el);
-      const result = window.AntiSlopDetector.analyse(text);
-      if (result.score >= settings.threshold && settings.hide) hideCandidate(el, result);
+    timer = null;
+    if (scanning) { scanAgain = true; return; }
+    scanning = true;
+    try {
+      if (!settings.enabled || excluded() || !window.AntiSlopDetector) { restoreAll(); return; }
+      // Hidden posts remain eligible for re-evaluation when the host page edits them.
+      // This prevents a stale hide decision from surviving a meaningful content change.
+      for (const [el, notice] of hidden) {
+        if (!el.isConnected) { notice.remove(); hidden.delete(el); continue; }
+        const signature = signatureFor(el);
+        if (processed.get(el) === signature) continue;
+        processed.set(el, signature);
+        const result = score(el);
+        if (!result.shouldHide) {
+          restoreOne(el, notice);
+        } else {
+          const label = notice.querySelector("span");
+          if (label) label.textContent = "Hidden by Anti-Slop · score " + result.score + "/100 · " + result.reasons.slice(0,2).join(", ");
+        }
+      }
+      for (const el of candidates().slice(0, settings.maxCandidatesPerScan)) {
+        if (revealed.has(el)) continue;
+        const text = el.innerText || "";
+        if (countWords(text) < settings.minWords) continue;
+        const signature = signatureFor(el);
+        if (processed.get(el) === signature) continue;
+        processed.set(el, signature);
+        const result = score(el);
+        if (result.shouldHide) hide(el, result);
+      }
+    } finally {
+      scanning = false;
+      if (scanAgain) { scanAgain = false; schedule(); }
     }
   }
-
-  function scheduleScan() {
-    if (scanTimer !== null) clearTimeout(scanTimer);
-    scanTimer = setTimeout(scan, 450);
-  }
-
-  chrome.storage.local.get(DEFAULTS, stored => {
-    settings = { ...DEFAULTS, ...stored };
-    scheduleScan();
-  });
+  function schedule() { if (timer !== null) clearTimeout(timer); timer = setTimeout(scan, 350); }
+  chrome.storage.local.get(DEFAULTS, stored => { settings = { ...DEFAULTS, ...stored }; schedule(); });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "sync") return;
+    if (area !== "local") return;
     for (const [key, change] of Object.entries(changes)) settings[key] = change.newValue;
-    // Existing content is left as-is; a refresh re-evaluates it with new rules.
-    scheduleScan();
+    restoreAll(); processed = new WeakMap(); schedule();
   });
-  new MutationObserver(scheduleScan).observe(document.documentElement, {
-    childList: true, subtree: true
+  const observer = new MutationObserver(records => {
+    const changed = records.some(record => {
+      const target = record.target instanceof Element ? record.target : record.target.parentElement;
+      return !target?.closest("[data-anti-slop-ui]");
+    });
+    if (changed) schedule();
   });
+  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 })();
