@@ -28,13 +28,18 @@
       !unique.some(other => other !== el && el.contains(other)) && visible(el));
   }
 
+  function signatureFor(el) {
+    const text = el.innerText || "";
+    return text.length + ":" + text.slice(0,180) + ":" + text.slice(-120);
+  }
+  function restoreOne(el, notice) {
+    el.classList.remove("anti-slop-hidden");
+    el.removeAttribute("data-anti-slop-hidden");
+    hidden.delete(el);
+    notice.remove();
+  }
   function restoreAll() {
-    for (const [el, notice] of hidden) {
-      el.classList.remove("anti-slop-hidden");
-      el.removeAttribute("data-anti-slop-hidden");
-      notice.remove();
-    }
-    hidden.clear();
+    for (const [el, notice] of hidden) restoreOne(el, notice);
   }
   function reveal(el, notice) {
     el.classList.remove("anti-slop-hidden");
@@ -75,14 +80,26 @@
     scanning = true;
     try {
       if (!settings.enabled || excluded() || !window.AntiSlopDetector) { restoreAll(); return; }
+      // Hidden posts remain eligible for re-evaluation when the host page edits them.
+      // This prevents a stale hide decision from surviving a meaningful content change.
       for (const [el, notice] of hidden) {
-        if (!el.isConnected) { notice.remove(); hidden.delete(el); }
+        if (!el.isConnected) { notice.remove(); hidden.delete(el); continue; }
+        const signature = signatureFor(el);
+        if (processed.get(el) === signature) continue;
+        processed.set(el, signature);
+        const result = score(el);
+        if (!result.shouldHide) {
+          restoreOne(el, notice);
+        } else {
+          const label = notice.querySelector("span");
+          if (label) label.textContent = "Hidden by Anti-Slop · score " + result.score + "/100 · " + result.reasons.slice(0,2).join(", ");
+        }
       }
       for (const el of candidates().slice(0, settings.maxCandidatesPerScan)) {
         if (revealed.has(el)) continue;
         const text = el.innerText || "";
         if (countWords(text) < settings.minWords) continue;
-        const signature = text.length + ":" + text.slice(0,180) + ":" + text.slice(-120);
+        const signature = signatureFor(el);
         if (processed.get(el) === signature) continue;
         processed.set(el, signature);
         const result = score(el);
