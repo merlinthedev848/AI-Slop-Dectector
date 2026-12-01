@@ -2,7 +2,7 @@
   "use strict";
   const DEFAULTS = { enabled: true, threshold: 60, minWords: 85, excludedDomains: [], maxCandidatesPerScan: 250 };
   const SELECTOR = ["article","[role='article']","[data-testid='tweet']","[data-testid*='post-container']","[data-testid*='feedItem']",".post-content",".entry-content",".article-content",".article-body",".blog-post",".hentry"].join(",");
-  const processed = new WeakMap();
+  let processed = new WeakMap();
   const hidden = new Map();
   const revealed = new WeakSet();
   let settings = { ...DEFAULTS }, timer = null, scanning = false, scanAgain = false;
@@ -95,7 +95,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     for (const [key, change] of Object.entries(changes)) settings[key] = change.newValue;
-    restoreAll(); schedule();
+    restoreAll(); processed = new WeakMap(); schedule();
   });
   const observer = new MutationObserver(records => {
     const changed = records.some(record => {
