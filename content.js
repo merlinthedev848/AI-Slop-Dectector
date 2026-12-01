@@ -2,6 +2,14 @@
   "use strict";
   const DEFAULTS = { enabled: true, threshold: 60, minWords: 85, excludedDomains: [], maxCandidatesPerScan: 250 };
   const SELECTOR = ["article","[role='article']","[data-testid='tweet']","[data-testid*='post-container']","[data-testid*='feedItem']",".post-content",".entry-content",".article-content",".article-body",".blog-post",".hentry"].join(",");
+  // Narrow, host-specific fallbacks supplement semantic article/post markup.
+  // These selectors are best-effort and still pass through the same safety filters.
+  const SITE_ADAPTERS = [
+    { hosts: ["reddit.com"], selectors: ["shreddit-post"] },
+    { hosts: ["youtube.com"], selectors: ["ytd-comment-thread-renderer"] },
+    { hosts: ["linkedin.com"], selectors: [".feed-shared-update-v2", "[data-urn^='urn:li:activity:']"] },
+    { hosts: ["google.com"], selectors: [".MjjYud"] }
+  ];
   let processed = new WeakMap();
   const hidden = new Map();
   const revealed = new WeakSet();
@@ -15,7 +23,9 @@
   const visible = el => !!(el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
 
   function candidates() {
-    const found = [...document.querySelectorAll(SELECTOR)];
+    const adapter = SITE_ADAPTERS.find(item => item.hosts.some(domain => host === domain || host.endsWith("." + domain)));
+    const selector = adapter ? SELECTOR + "," + adapter.selectors.join(",") : SELECTOR;
+    const found = [...document.querySelectorAll(selector)];
     if (!found.length) document.querySelectorAll("main").forEach(main => {
       for (const child of main.children) if (child instanceof HTMLElement && child.innerText.length > 350) found.push(child);
     });
