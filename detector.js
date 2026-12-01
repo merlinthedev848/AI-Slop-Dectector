@@ -28,7 +28,7 @@
 
   const words = text => (text.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []);
   const countMatches = (text, phrases) =>
-    phrases.reduce((n, phrase) => n + (text.match(new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length, 0);
+    phrases.reduce((n, phrase) => n + Math.max(0, text.split(phrase).length - 1), 0);
 
   function analyse(text) {
     const clean = String(text || "").replace(/\s+/g, " ").trim();
