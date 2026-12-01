@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Anti-Slop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Locally filters low-quality web content, regardless of whether a human or AI wrote it.",
   "permissions": ["storage"],
   "action": { "default_title": "Anti-Slop", "default_popup": "popup.html" },
