@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Anti-Slop",
+  "version": "0.2.0",
+  "description": "Locally filters low-quality web content, regardless of whether a human or AI wrote it.",
+  "permissions": ["storage"],
+  "host_permissions": ["<all_urls>"],
+  "action": { "default_title": "Anti-Slop", "default_popup": "popup.html" },
+  "options_page": "options.html",
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["detector.js", "content.js"],
+    "css": ["styles.css"],
+    "run_at": "document_idle"
+  }]
+}
