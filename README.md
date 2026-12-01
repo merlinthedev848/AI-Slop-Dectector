@@ -23,7 +23,7 @@ The first version uses local heuristics for content farms, generic filler, repet
 
 ## Privacy
 
-The extension processes page text locally. It does not make network requests, use remote AI APIs, or collect browsing history. Chrome's storage sync is used for user settings.
+The extension processes page text locally. It does not make network requests, use remote AI APIs, or collect browsing history. Chrome's local extension storage is used for user settings; settings are not synced to an external account.
 
 ## Limitations
 
