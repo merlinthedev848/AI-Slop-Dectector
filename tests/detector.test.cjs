@@ -9,7 +9,7 @@ test("short content is not scored",()=>{
 });
 test("duplicated spam is scored strongly",()=>{
   const s="Buy cheap premium growth packages today because our service delivers guaranteed traffic and instant ranking improvements for every business.";
-  const r=analyse(Array.from({length:8},()=>s).join("\\n\\n"));
+  const r=analyse(Array.from({length:8},()=>s).join("\n\n"));
   assert.ok(r.score>=60,JSON.stringify(r));assert.ok(r.reasons.includes("duplicated sentences"));
 });
 test("one cliché does not trigger hiding",()=>{
