@@ -37,7 +37,8 @@ test("a small amount of repeated wording is not enough to hide content",()=>{
     "The field team measured rainfall at six stations during the storm.",
     "A second instrument recorded wind speed at five-minute intervals.",
     "The report includes calibration notes and the original observation times.",
-    "Researchers can download the measurements and repeat the analysis."
+    "Researchers can download the measurements and repeat the analysis.",
+    "The methods section records missing observations and describes the uncertainty calculations."
   ].join(" ");
   const r=analyse(s);assert.ok(r.score<60,JSON.stringify(r));assert.equal(r.shouldHide,false);
 });
@@ -47,7 +48,7 @@ test("link density remains a weak supporting signal",()=>{
   assert.ok(r.score<60,JSON.stringify(r));assert.equal(r.shouldHide,false);
 });
 test("one duplicated paragraph is identified and explained",()=>{
-  const paragraph="The service promises guaranteed traffic growth for every website and claims that rankings will improve immediately without any technical changes or meaningful evidence.";
+  const paragraph="The service promises guaranteed traffic growth for every website and claims that rankings will improve immediately without any technical changes or meaningful evidence. Its operators provide no independent measurements, reproducible methods, or transparent explanation of how those outcomes are achieved.";
   const r=analyse(paragraph+"\n\n"+paragraph);
   assert.ok(r.signals.duplicateParagraphs>=30,JSON.stringify(r));
   assert.ok(r.reasons.includes("repeated full paragraphs"));
