@@ -55,8 +55,12 @@
     hidden.delete(el);
     notice.remove();
   }
+  function reportStatus() {
+    try { chrome.runtime.sendMessage({ type: "ANTI_SLOP_STATUS", count: hidden.size }); } catch (_) {}
+  }
   function restoreAll() {
     for (const [el, notice] of hidden) restoreOne(el, notice);
+    reportStatus();
   }
   function reveal(el, notice) {
     el.classList.remove("anti-slop-hidden");
@@ -64,6 +68,7 @@
     hidden.delete(el);
     revealed.add(el);
     notice.remove();
+    reportStatus();
   }
   function hide(el, result) {
     const notice = document.createElement("aside");
@@ -81,6 +86,7 @@
     el.classList.add("anti-slop-hidden");
     el.before(notice);
     hidden.set(el, notice);
+    reportStatus();
   }
   function score(el) {
     const text = el.innerText || "";
@@ -122,6 +128,7 @@
         const result = score(el);
         if (result.shouldHide) hide(el, result);
       }
+      reportStatus();
     } finally {
       scanning = false;
       if (scanAgain) { scanAgain = false; schedule(); }
