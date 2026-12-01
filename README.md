@@ -33,7 +33,7 @@ Scores range from 0 to 100. The default hide threshold is 60. Short content is s
 
 ## Limitations
 
-- Initial scanning supports semantic article/post containers and a conservative main-element fallback. Dedicated adapters for every social network and search engine are not yet included.
+- Scanning supports semantic article/post containers, a conservative main-element fallback, and best-effort host-specific selectors for Reddit posts, YouTube comment threads, LinkedIn feed posts, and Google search result cards. Site markup changes frequently, so these selectors need live browser testing and may not cover every layout.
 - Chrome internal pages, the Chrome Web Store and some browser-owned pages cannot be modified.
 - Closed shadow roots and cross-origin frames are outside ordinary content-script access.
 - False positives and misses are possible. Use Show anyway when needed.
