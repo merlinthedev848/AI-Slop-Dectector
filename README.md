@@ -4,7 +4,7 @@ A privacy-first Chrome extension that filters low-quality web content, regardles
 
 ## Principles
 
-- **Filter quality, not authorship.** Useful AI-assisted work should remain visible; low-value human-written material can be filtered.
+- **Filter quality, not authorship.** Useful AI-generated work should remain visible when it is high quality; low-value human-written material can also be filtered.
 - **Local by default.** Analysis happens in the browser. No remote APIs, analytics, trackers or page-text uploads.
 - **Conservative by design.** Several independent signals contribute to a score. A single cliché or list is not enough to hide content.
 - **User control.** Hidden items have a Show anyway control; protection, sensitivity and domain exclusions are configurable.
@@ -51,3 +51,4 @@ No build step or third-party dependencies are required. With Node.js 18 or later
 ## License
 
 MIT. See LICENSE.
+
