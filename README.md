@@ -1,3 +1,19 @@
+# AI-Slop-Dectector
+
+## What it is
+AI Slop Detector is a local Chrome extension that filters low-quality AI-generated content on web pages.
+
+## What it does
+- Runs locally in the browser to evaluate/filter page content.
+- Uses extension scripts/manifests in this repo to apply quality filtering rules.
+- Includes local tests runnable via npm.
+
+## How it's used
+- Install dependencies if needed: `npm install`.
+- Load the extension in Chrome via `chrome://extensions` > Developer mode > Load unpacked (select this folder).
+- Run tests with `npm test`.
+
+## Notes
 # Anti-Slop
 
 A privacy-first Chrome extension that filters low-quality web content, regardless of whether a human or AI wrote it.
@@ -51,4 +67,3 @@ No build step or third-party dependencies are required. With Node.js 18 or later
 ## License
 
 MIT. See LICENSE.
-
